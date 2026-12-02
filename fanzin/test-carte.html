@@ -1,0 +1,397 @@
+<!-- ============================================================
+     PAGINA "FANZIN" — carte răsfoibilă, deschisă ca o carte
+     Se lipește într-un element "Embed" pe pagina Fanzin.
+     Înlocuiește COMPLET codul vechi.
+
+     Pe calculator, tabletă și telefon ținut orizontal, fanzinul
+     apare ca o carte deschisă: două pagini una lângă alta, iar
+     foaia din dreapta se întoarce spre stânga. Coperta și ultima
+     pagină apar singure, ca la o carte închisă.
+     Pe telefonul ținut vertical, două pagini alăturate ar ieși prea
+     mici ca să se poată citi, așa că acolo apare câte o pagină.
+
+     Pe telefon se răsfoiește și glisând cu degetul, pe calculator
+     și cu săgețile de la tastatură.
+
+     Paginile fanzinului, linkul PDF-ului, textele, fonturile și
+     mărimea scrisului se pun din admin → fila "Aspect site".
+     Cât timp nu sunt puse pagini, apar pagini de probă.
+     ============================================================ -->
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Caveat:wght@500;700&family=Kalam:wght@400;700&family=Patrick+Hand&family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Source+Sans+3:wght@400;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+
+<style>
+  #fanzin{
+    --mv-accent:'Dancing Script', Georgia, serif;
+    --mv-text:'Lora', Georgia, serif;
+    --mv-s:1.15;
+    /* o pagină: 340 x 460 */
+    --fz-w1: min(560px, 88vw, calc(78vh * 340 / 460));
+    /* cartea deschisă: două pagini */
+    --fz-w2: min(1000px, 94vw, calc(80vh * 680 / 460));
+    max-width:1100px;margin:0 auto;padding:clamp(30px,6vw,56px) 16px clamp(40px,7vw,70px);
+    text-align:center;font-family:var(--mv-text);
+  }
+  #fanzin .fz-titlu{font-family:var(--mv-accent);font-size:calc(clamp(36px,8vw,52px) * var(--mv-s));font-weight:700;color:#1F3A5F;margin:0 0 10px;line-height:1.15;}
+  #fanzin .fz-intro{font-size:calc(clamp(16px,4vw,18px) * var(--mv-s));color:#4E5E68;max-width:600px;margin:0 auto 34px;line-height:1.6;}
+
+  #fanzin .fz-carte{position:relative;margin:0 auto;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:pointer;}
+  #fanzin .fz-carte.o-pagina{width:var(--fz-w1);aspect-ratio:340 / 460;}
+  #fanzin .fz-carte.deschisa{width:var(--fz-w2);aspect-ratio:680 / 460;}
+  #fanzin .fz-scena{position:absolute;inset:0;perspective:2600px;transition:transform .7s cubic-bezier(.4,.1,.2,1);}
+  /* coperta (singură, în dreapta) și ultima pagină (singură, în stânga) stau la mijloc */
+  #fanzin .fz-carte.deschisa.doar-dreapta .fz-scena{transform:translateX(-25%);}
+  #fanzin .fz-carte.deschisa.doar-stanga .fz-scena{transform:translateX(25%);}
+
+  #fanzin .fz-umbra{position:absolute;left:6%;right:6%;bottom:-16px;height:24px;background:radial-gradient(ellipse at center, rgba(0,0,0,0.35), transparent 70%);transition:left .7s, right .7s;}
+  #fanzin .fz-carte.deschisa.doar-dreapta .fz-umbra{left:53%;right:3%;}
+  #fanzin .fz-carte.deschisa.doar-stanga .fz-umbra{left:3%;right:53%;}
+
+  #fanzin .fz-pg{position:absolute;top:0;bottom:0;overflow:hidden;background-color:#F2EEE4;background-size:cover;background-position:center;}
+  #fanzin .fz-pg.gol{background:none !important;box-shadow:none !important;}
+  #fanzin .o-pagina .fz-pg{left:0;width:100%;border-radius:4px;}
+  #fanzin .deschisa .fz-st{left:0;width:50%;border-radius:4px 0 0 4px;}
+  #fanzin .deschisa .fz-dr{left:50%;width:50%;border-radius:0 4px 4px 0;}
+  #fanzin .fz-jos{box-shadow:0 12px 34px rgba(0,0,0,0.28);}
+
+  /* umbra de la cotor, peste paginile cărții deschise */
+  #fanzin .deschisa .fz-st:not(.gol)::after, #fanzin .deschisa .fz-dr:not(.gol)::after{content:"";position:absolute;top:0;bottom:0;width:9%;pointer-events:none;}
+  #fanzin .deschisa .fz-st:not(.gol)::after{right:0;background:linear-gradient(to left, rgba(0,0,0,0.20), rgba(0,0,0,0));}
+  #fanzin .deschisa .fz-dr:not(.gol)::after{left:0;background:linear-gradient(to right, rgba(0,0,0,0.20), rgba(0,0,0,0));}
+
+  /* foaia care se întoarce */
+  #fanzin .fz-foaie{position:absolute;top:0;bottom:0;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.4,.1,.2,1);visibility:hidden;z-index:3;}
+  #fanzin .fz-foaie.activa{visibility:visible;}
+  #fanzin .fz-foaie .fz-fata, #fanzin .fz-foaie .fz-spate{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;background-color:#F2EEE4;background-size:cover;background-position:center;}
+  #fanzin .fz-foaie .fz-spate{transform:rotateY(180deg);}
+  #fanzin .fz-foaie .fz-fata{box-shadow:2px 4px 14px rgba(0,0,0,0.25);}
+  #fanzin .fz-foaie .fz-spate{box-shadow:-2px 4px 14px rgba(0,0,0,0.25);}
+
+  #fanzin .fz-nav{display:flex;align-items:center;justify-content:center;gap:24px;margin-top:28px;}
+  #fanzin .fz-sageata{background:#1F3A5F;color:#F2EEE4;border:none;width:52px;height:52px;border-radius:50%;font-size:26px;line-height:1;cursor:pointer;}
+  #fanzin .fz-sageata:disabled{opacity:.3;cursor:default;}
+  #fanzin .fz-indicator{font-size:calc(16px * var(--mv-s));color:#5B6B75;min-width:96px;}
+  #fanzin .fz-ajutor{font-size:calc(13px * var(--mv-s));color:#8C7A55;margin-top:10px;}
+  #fanzin .fz-descarca{display:inline-block;background:#A6431F;color:#F2EEE4;font-size:calc(16px * var(--mv-s));font-weight:700;padding:15px 34px;border-radius:28px;text-decoration:none;margin-top:36px;}
+  #fanzin .fz-nota{font-size:calc(14px * var(--mv-s));color:#8C7A55;margin:16px auto 0;max-width:560px;line-height:1.55;}
+</style>
+
+<div id="fanzin">
+  <h1 class="fz-titlu" data-t="fanzinTitlu">Fanzinul „Memoria vie”</h1>
+  <p class="fz-intro" data-t="fanzinIntro">Cele mai frumoase povești ale Sectorului 1, într-un fanzin de colecție. Răsfoiește-l mai jos.</p>
+
+  <div class="fz-carte" id="fz-carte">
+    <div class="fz-scena" id="fz-scena">
+      <div class="fz-umbra"></div>
+      <div class="fz-pg fz-st fz-jos" id="fz-st"></div>
+      <div class="fz-pg fz-dr fz-jos" id="fz-dr"></div>
+      <div class="fz-foaie" id="fz-foaie">
+        <div class="fz-fata" id="fz-fata"></div>
+        <div class="fz-spate" id="fz-spate"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="fz-nav">
+    <button class="fz-sageata" id="fz-prev" aria-label="Pagina anterioară">‹</button>
+    <div class="fz-indicator" id="fz-indicator">1 / 1</div>
+    <button class="fz-sageata" id="fz-next" aria-label="Pagina următoare">›</button>
+  </div>
+  <div class="fz-ajutor" id="fz-ajutor"></div>
+
+  <a class="fz-descarca" id="fz-descarca" href="#" target="_blank" rel="noopener" style="display:none;" data-t="fanzinButon">Descarcă fanzinul (PDF)</a>
+  <p class="fz-nota" data-t="fanzinNota">Tipărit în 200 de exemplare, distribuit gratuit — donat și Bibliotecii Metropolitane București.</p>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+<script>
+// ============================================================
+// LIMBA ACESTUI COD: 'ro' pe paginile în română, 'en' pe cele în engleză.
+// ============================================================
+var LIMBA = 'ro';
+var PREFIX_EN = '/en';
+var SUF = LIMBA === 'en' ? 'En' : '';
+var EN = {
+  "fanzinTitlu": "The “Living Memory” fanzine",
+  "fanzinIntro": "The most beautiful stories of Sector 1, in a collector's fanzine. Leaf through it below.",
+  "fanzinButon": "Download the fanzine (PDF)",
+  "fanzinNota": "Printed in 200 copies and distributed free of charge, also donated to the Bucharest Metropolitan Library.",
+  "ajutorMouse": "Click the page or use the arrow keys to turn the pages",
+  "ajutorDeget": "Swipe to turn the pages",
+  "ajutorOrizontal": "Swipe to turn the pages. Turn your phone sideways to see the fanzine open like a book.",
+  "pagina": "page",
+  "paginile": "pages",
+  "proba": "page {n} of {t} — sample page"
+};
+function tr(ro, cheie){ return (LIMBA === 'en' && EN[cheie] !== undefined) ? EN[cheie] : ro; }
+(function(){
+  if (LIMBA !== 'en') return;
+  try { document.documentElement.lang = 'en'; } catch(e) {}
+  Array.prototype.forEach.call(document.querySelectorAll('[data-t],[data-i18n]'), function(el){
+    var k = el.getAttribute('data-t') || el.getAttribute('data-i18n');
+    if (EN[k] !== undefined) el.textContent = EN[k];
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('a[href^="https://memoriavies1.com/"]'), function(a){
+    a.href = a.href.replace('https://memoriavies1.com/', 'https://memoriavies1.com' + PREFIX_EN + '/');
+  });
+})();
+</script>
+
+<script>
+(function(){
+  var firebaseConfig = {
+    apiKey: "AIzaSyAo3nNB04FsZkq0tiKelx4hPD4v1vZbGGk",
+    authDomain: "memoriavies1.firebaseapp.com",
+    projectId: "memoriavies1",
+    storageBucket: "memoriavies1.firebasestorage.app",
+    messagingSenderId: "52179319140",
+    appId: "1:52179319140:web:a8e85c564cc8a68084a271"
+  };
+
+  var culoriProba = ["#1F3A5F", "#A6431F", "#B8860B", "#3A4F5F", "#5c2311", "#16293F"];
+  function paginaProba(n, total){
+    var c = culoriProba[n % culoriProba.length];
+    var svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 460" preserveAspectRatio="xMidYMid slice">' +
+        '<rect width="340" height="460" fill="#F2EEE4"/>' +
+        '<rect width="340" height="70" fill="' + c + '"/>' +
+        '<text x="170" y="46" font-family="Georgia,serif" font-size="22" font-style="italic" fill="#F2EEE4" text-anchor="middle">Memoria vie</text>' +
+        '<text x="170" y="245" font-family="Georgia,serif" font-size="64" fill="' + c + '" text-anchor="middle" opacity="0.45">' + (n + 1) + '</text>' +
+        '<text x="170" y="424" font-family="Georgia,serif" font-size="12" fill="#8C7A55" text-anchor="middle">' + (LIMBA === 'en' ? EN.proba.replace('{n}', n + 1).replace('{t}', total) : 'pagina ' + (n + 1) + ' din ' + total + ' — pagină de probă') + '</text>' +
+      '</svg>';
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+  }
+
+  var $ = function(id){ return document.getElementById(id); };
+  var carte = $('fz-carte'), st = $('fz-st'), dr = $('fz-dr'), foaie = $('fz-foaie'), fata = $('fz-fata'), spate = $('fz-spate');
+  var indicator = $('fz-indicator'), prev = $('fz-prev'), next = $('fz-next');
+  var TIMP = 700, TRANZITIE = 'transform .7s cubic-bezier(.4,.1,.2,1)';
+
+  var pagini = [], total = 0;
+  var deschisa = false;      // true = două pagini alăturate
+  var vederi = [];           // fiecare vedere: [indexStânga, indexDreapta] (-1 = fără pagină)
+  var v = 0;                 // vederea curentă
+  var inMiscare = false;
+
+  function fundal(el, i){
+    var url = (i >= 0 && i < total) ? pagini[i] : null;
+    el.style.backgroundImage = url ? 'url("' + url + '")' : 'none';
+    el.classList.toggle('gol', !url);
+  }
+  function preincarca(i){ if (i >= 0 && i < total) { var im = new Image(); im.src = pagini[i]; } }
+
+  // vederile: coperta singură, apoi câte două pagini, iar ultima pagină singură (dacă rămâne fără pereche)
+  function facVederi(){
+    vederi = [];
+    if (!deschisa) { for (var i = 0; i < total; i++) vederi.push([-1, i]); return; }
+    vederi.push([-1, 0]);
+    for (var s = 1; s < total; s += 2) vederi.push([s, s + 1 < total ? s + 1 : -1]);
+  }
+  function vedereaPaginii(p){
+    for (var i = 0; i < vederi.length; i++) if (vederi[i][0] === p || vederi[i][1] === p) return i;
+    return 0;
+  }
+  function primaPagina(){ var w = vederi[v]; return w[0] >= 0 ? w[0] : w[1]; }
+
+  function deseneaza(){
+    var w = vederi[v] || [-1, -1];
+    carte.classList.toggle('deschisa', deschisa);
+    carte.classList.toggle('o-pagina', !deschisa);
+    carte.classList.toggle('doar-dreapta', deschisa && w[0] < 0);
+    carte.classList.toggle('doar-stanga', deschisa && w[1] < 0);
+    if (deschisa) { fundal(st, w[0]); fundal(dr, w[1]); }
+    else { fundal(dr, w[1]); st.style.backgroundImage = 'none'; st.classList.add('gol'); }
+
+    var vizibile = [w[0], w[1]].filter(function(i){ return i >= 0; });
+    if (vizibile.length === 2) indicator.textContent = tr('paginile', 'paginile') + ' ' + (vizibile[0] + 1) + '–' + (vizibile[1] + 1) + ' / ' + total;
+    else indicator.textContent = (vizibile[0] + 1) + ' / ' + total;
+    prev.disabled = v <= 0;
+    next.disabled = v >= vederi.length - 1;
+
+    var urm = vederi[v + 1], ant = vederi[v - 1];
+    if (urm) { preincarca(urm[0]); preincarca(urm[1]); }
+    if (ant) { preincarca(ant[0]); preincarca(ant[1]); }
+  }
+
+  // așază foaia peste jumătatea dreaptă (înainte) sau stângă (înapoi)
+  function aseazaFoaie(parte){
+    foaie.style.transition = 'none';
+    if (!deschisa) { foaie.style.left = '0'; foaie.style.width = '100%'; foaie.style.transformOrigin = parte === 'dr' ? 'left center' : 'right center'; }
+    else if (parte === 'dr') { foaie.style.left = '50%'; foaie.style.width = '50%'; foaie.style.transformOrigin = 'left center'; }
+    else { foaie.style.left = '0'; foaie.style.width = '50%'; foaie.style.transformOrigin = 'right center'; }
+    foaie.style.transform = 'rotateY(0deg)';
+    void foaie.offsetWidth;
+    foaie.style.transition = TRANZITIE;
+  }
+  function termina(nouV){
+    setTimeout(function(){
+      v = nouV;
+      deseneaza();
+      foaie.classList.remove('activa');
+      foaie.style.transition = 'none';
+      foaie.style.transform = 'rotateY(0deg)';
+      inMiscare = false;
+    }, TIMP);
+  }
+
+  function inainte(){
+    if (inMiscare || v >= vederi.length - 1) return;
+    inMiscare = true;
+    var w = vederi[v], u = vederi[v + 1];
+    if (deschisa) {
+      // foaia din dreapta se întoarce: pe față pagina din dreapta, pe spate pagina din stânga a vederii următoare
+      aseazaFoaie('dr');
+      fundal(fata, w[1]); fundal(spate, u[0]);
+      fundal(dr, u[1]);                       // sub foaie apare deja pagina din dreapta următoare
+      carte.classList.toggle('doar-dreapta', false);
+      carte.classList.toggle('doar-stanga', u[1] < 0);
+    } else {
+      // o pagină: foaia se întoarce în jurul marginii din stânga, ca la telefon
+      aseazaFoaie('dr');
+      fundal(fata, w[1]); fundal(spate, u[1]);
+      fundal(dr, u[1]);
+    }
+    foaie.classList.add('activa');
+    foaie.style.transform = 'rotateY(-180deg)';
+    termina(v + 1);
+  }
+
+  function inapoi(){
+    if (inMiscare || v <= 0) return;
+    inMiscare = true;
+    var w = vederi[v], a = vederi[v - 1];
+    if (deschisa) {
+      // foaia din stânga se întoarce înapoi: pe față pagina din stânga, pe spate pagina din dreapta a vederii anterioare
+      aseazaFoaie('st');
+      fundal(fata, w[0]); fundal(spate, a[1]);
+      fundal(st, a[0]);
+      carte.classList.toggle('doar-stanga', false);
+      carte.classList.toggle('doar-dreapta', a[0] < 0);
+    } else {
+      // o pagină: pagina anterioară vine înapoi din stânga și se așază peste cea curentă
+      foaie.style.transition = 'none';
+      foaie.style.left = '0'; foaie.style.width = '100%'; foaie.style.transformOrigin = 'left center';
+      foaie.style.transform = 'rotateY(-180deg)';
+      fundal(fata, a[1]); fundal(spate, w[1]);
+      foaie.classList.add('activa');
+      void foaie.offsetWidth;
+      foaie.style.transition = TRANZITIE;
+      foaie.style.transform = 'rotateY(0deg)';
+      termina(v - 1);
+      return;
+    }
+    foaie.classList.add('activa');
+    foaie.style.transform = 'rotateY(180deg)';
+    termina(v - 1);
+  }
+
+  next.addEventListener('click', function(e){ e.stopPropagation(); inainte(); });
+  prev.addEventListener('click', function(e){ e.stopPropagation(); inapoi(); });
+
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowRight') inainte();
+    else if (e.key === 'ArrowLeft') inapoi();
+  });
+
+  // glisare cu degetul + click pe jumătatea din stânga / din dreapta a cărții
+  var startX = null, startY = null;
+  carte.addEventListener('touchstart', function(e){ var t = e.touches[0]; startX = t.clientX; startY = t.clientY; }, { passive: true });
+  carte.addEventListener('touchend', function(e){
+    if (startX === null) return;
+    var t = e.changedTouches[0], dx = t.clientX - startX, dy = t.clientY - startY;
+    startX = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { if (dx < 0) inainte(); else inapoi(); }
+  });
+  carte.addEventListener('click', function(e){
+    var r = carte.getBoundingClientRect();
+    if (e.clientX - r.left > r.width / 2) inainte(); else inapoi();
+  });
+
+  // cartea deschisă doar când încap două pagini care se pot citi
+  function trebuieDeschisa(){ return window.innerWidth >= 640; }
+  function aplicaMod(){
+    var d = trebuieDeschisa();
+    if (d === deschisa && vederi.length) return;
+    var p = vederi.length ? primaPagina() : 0;
+    deschisa = d;
+    facVederi();
+    v = vedereaPaginii(p);
+    deseneaza();
+  }
+  var tAjustare;
+  window.addEventListener('resize', function(){
+    clearTimeout(tAjustare);
+    tAjustare = setTimeout(function(){ if (!inMiscare) { aplicaMod(); scrieAjutor(); } }, 150);
+  });
+
+  var suportaMouse = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  function scrieAjutor(){
+    $('fz-ajutor').textContent = suportaMouse
+      ? tr('Click pe pagină sau săgețile de la tastatură pentru a răsfoi', 'ajutorMouse')
+      : (deschisa
+          ? tr('Glisează cu degetul pentru a răsfoi', 'ajutorDeget')
+          : tr('Glisează cu degetul pentru a răsfoi. Întoarce telefonul pe orizontală ca să vezi fanzinul deschis ca o carte.', 'ajutorOrizontal'));
+  }
+
+  function seteazaPagini(lista){
+    pagini = lista; total = lista.length; vederi = [];
+    aplicaMod();
+    v = 0; deseneaza();
+  }
+
+  // pagini de probă până vin setările
+  var PROBA = 12;
+  seteazaPagini(Array.from({ length: PROBA }, function(_, i){ return paginaProba(i, PROBA); }));
+  scrieAjutor();
+
+  // ---------- pagini, PDF, texte și aspect din admin ----------
+  try {
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    var SCARA = { normal: 1, mare: 1.15, foarte_mare: 1.3 };
+    firebase.firestore().collection('setari').doc('aspect').get().then(function(doc){
+      if (!doc.exists) return;
+      var a = doc.data(), r = $('fanzin');
+      if (a.fontAccent) r.style.setProperty('--mv-accent', "'" + a.fontAccent + "', Georgia, serif");
+      if (a.fontText) r.style.setProperty('--mv-text', "'" + a.fontText + "', Georgia, serif");
+      if (SCARA[a.marime]) r.style.setProperty('--mv-s', SCARA[a.marime]);
+      Array.prototype.forEach.call(r.querySelectorAll('[data-t]'), function(el){
+        var val = a[el.getAttribute('data-t') + SUF];
+        var f = a[el.getAttribute('data-t') + 'Font'];
+        if (typeof f === 'string' && f.trim()) el.style.fontFamily = "'" + f + "', Georgia, serif";
+        if (typeof val === 'string' && val.trim()) el.textContent = val;
+      });
+      if (Array.isArray(a.fanzinPagini) && a.fanzinPagini.length) seteazaPagini(a.fanzinPagini);
+      if (a.fanzinPdf && /^https?:\/\//.test(a.fanzinPdf)) {
+        var d = $('fz-descarca');
+        d.href = a.fanzinPdf; d.style.display = 'inline-block';
+      }
+    }).catch(function(err){ console.warn('[fanzin] setări indisponibile, folosesc paginile de probă', err); });
+  } catch(e) { console.warn('[fanzin] Firebase indisponibil', e); }
+})();
+</script>
+
+<!-- ============================================================
+     CONTOR DE VIZITE (fără cookie-uri, nu salvează nimic despre vizitator,
+     doar numără). Cifrele apar în admin, la fila „Raport”.
+     ============================================================ -->
+<script>
+(function(){
+  function zi(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+  function inc(k){ try{ firebase.firestore().collection('statistici').doc(k).set({ n: firebase.firestore.FieldValue.increment(1) }, { merge:true }).catch(function(){}); }catch(e){} }
+  function odata(k){ try{ if (sessionStorage.getItem('mv_'+k)) return false; sessionStorage.setItem('mv_'+k,'1'); }catch(e){} return true; }
+  function gata(){ return window.firebase && firebase.apps && firebase.apps.length; }
+  window.mvInc = function(cheie){ if (gata()) inc(cheie); };
+  window.mvNumara = function(cheie){ if (gata() && odata(cheie)) inc(cheie); };
+  window.mvVizita = function(pagina){
+    if (!gata()) return;
+    if (window.LIMBA === 'en') pagina += '_en';
+    if (odata('vizitator')) { inc('vizitatori'); inc('vizitatori_' + zi()); }
+    if (odata('pag_' + pagina)) { inc('pag_' + pagina); inc('afisari_' + zi()); }
+  };
+  mvVizita('fanzin');
+})();
+</script>

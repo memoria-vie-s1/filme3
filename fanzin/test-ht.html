@@ -189,7 +189,11 @@ window.mvLocuriCache = window.mvLocuriCache || function(db){
     var p = d.fotoURL || d.poze || '';
     if (Array.isArray(p)) p = p[0] || '';
     p = String(p).split(/[\s,;]+/)[0] || '';
-    if (!/^https?:\/\//.test(p)) return '';
+    if (!/^https?:\/\//.test(p)) {
+      // fără poză: imaginea de copertă a clipului, dacă locul are video
+      var v = String(d.videoYoutube || '');
+      return /\.mp4(\?|$)/.test(v) ? v.replace(/\.mp4.*$/, '.jpg') : '';
+    }
     // poze mici pentru listă (Cloudinary)
     return p.replace('/image/upload/', '/image/upload/c_fill,w_520,h_390,q_auto,f_auto/');
   }
